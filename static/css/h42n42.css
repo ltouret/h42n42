@@ -1,0 +1,43 @@
+html, body {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.game-container {
+  height: 100vh;
+  width: 100vw;
+  background: #000;
+  align-items: center;
+  justify-content: center;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    width: 100%;
+    height: 100%;
+}
+
+.river {
+    position: absolute;
+    background-color: blue;
+    opacity: 0.8;
+    width: 100%;
+    height: 5%;
+    left: 0;
+    top: 0;
+}
+
+.hospital {
+    position: absolute;
+    background-color: red;
+    opacity: 0.8;
+    width: 100%;
+    height: 5%;
+    left: 0;
+    bottom: 0;
+}
+
+/* add cricket types here and modify them in code after when needed? */

@@ -1,3 +1,11 @@
+# ocsigen generated files
+.DS_Store
+_deps
+.depend
+_client
+_server
+local
+
 *.annot
 *.cmo
 *.cma
