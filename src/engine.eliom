@@ -83,14 +83,42 @@ let init_state () =
     healthy_count = 0; (* if 0 then game over *)
     creets = []; (* if empty game over *)
     is_game_over = false; (* to stop game execution *)
-    fps = 120.0; (* try 60 *)
+    fps = 120.0; (*? try 60 *)
     frame_per_ms = 1000.0 /. 120.0;
   };
   ()
 
+let rec start_engine last_time =
+  (* calculate delta between now - last_ms *)
+  let now = int_of_float ((new%js Js.date_now)##getTime) in
+  let delta = now - last_time in
+  if !game_state.is_game_over then begin
+    ()
+  end
+  else if float_of_int (delta) >= !game_state.frame_per_ms then begin
+    if !game_state.healthy_count = 0 then begin
+      !game_state.is_game_over <- true;
+      (* if game is over print you died *)
+      Js_of_ocaml.Dom_html.window##alert (Js_of_ocaml.Js.string "You Died");
+      ()
+    end else begin
+      ignore (Dom_html.window##requestAnimationFrame (Js.wrap_callback (fun _ -> start_engine now)));
+      (* update game state *)
+      (* 1. Move creets based on their speed and direction *)
+      (* 2. Check for evolution every 10s *)
+      (* 3. Spawn new creet every 3s *)
+      (* 4. Increase global speed every 15s *)
+      ()
+    end
+  end else begin
+    (* call rAF to modify the screen if enough delta time passed *)
+    ignore (Dom_html.window##requestAnimationFrame (Js.wrap_callback (fun _ -> start_engine last_time)))
+  end;
+  ()
+
 let start_game () =
   init_state();
-  (* now here we call the engine to start the game engine loop with rAF *)
+  start_engine !game_state.started_at;
   ()
 
 (* Simple test: Spawn 5 crickets when the page loads *)

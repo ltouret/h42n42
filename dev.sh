@@ -4,7 +4,8 @@ eval $(opam env)
 run_app() {
   echo "--- Fixing Permissions and Directories ---"
   # This ensures the 'opam' user owns the current folder
-  sudo chown -R opam:opam .
+  # sudo chown -R opam:opam .
+  sudo chown -R opam:opam src static Makefile *.conf _deps _build _server _client local 2>/dev/null || true
   
   # Create directories (now with permission)
   mkdir -p _deps/src _build/src _server/src _client/src local/var/log/h42n42 local/var/run/h42n42
