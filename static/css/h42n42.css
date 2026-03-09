@@ -4,40 +4,77 @@ html, body {
   margin: 0;
   padding: 0;
   overflow: hidden;
+  background-color: #1a1a1a; /* Dark background for contrast */
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
-.game-container {
+#game-container {
+  position: relative;
   height: 100vh;
   width: 100vw;
-  background: #000;
-  align-items: center;
-  justify-content: center;
-}
-
-body {
-    font-family: Arial, sans-serif;
-    width: 100%;
-    height: 100%;
+  overflow: hidden;
 }
 
 .river {
-    position: absolute;
-    background-color: blue;
-    opacity: 0.8;
-    width: 100%;
-    height: 5%;
-    left: 0;
-    top: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 5%;
+  background: linear-gradient(to bottom, #0051ff, #00a2ff);
+  opacity: 0.6;
+  z-index: 1;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.2);
 }
 
 .hospital {
-    position: absolute;
-    background-color: red;
-    opacity: 0.8;
-    width: 100%;
-    height: 5%;
-    left: 0;
-    bottom: 0;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 5%;
+  background: linear-gradient(to top, #ff0000, #ff4d4d);
+  opacity: 0.6;
+  z-index: 1;
+  border-top: 2px solid rgba(255, 255, 255, 0.2);
 }
 
-/* add cricket types here and modify them in code after when needed? */
+.cricket {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  background-color: #4CAF50; /* Healthy Green */
+  border-radius: 50%;
+  box-shadow: 0 0 15px rgba(76, 175, 80, 0.5);
+  cursor: grab;
+  z-index: 10;
+  transition: background-color 0.3s, transform 0.2s, box-shadow 0.3s;
+}
+
+.cricket:active {
+  cursor: grabbing;
+  transform: scale(1.2);
+  z-index: 100;
+}
+
+.cricket.sick {
+  background-color: #737373; /* Sick Grey */
+  box-shadow: 0 0 10px rgba(115, 115, 115, 0.5);
+}
+
+.cricket.mean {
+  background-color: #a020f0; /* Purple */
+  box-shadow: 0 0 20px rgba(160, 32, 240, 0.8);
+  border: 2px solid white;
+}
+
+.cricket.berserk {
+  background-color: #ff8c00; /* Dark Orange/Berserk */
+  box-shadow: 0 0 25px rgba(255, 140, 0, 0.9);
+  animation: pulse-glow 1s infinite alternate;
+}
+
+@keyframes pulse-glow {
+  from { box-shadow: 0 0 10px #ff8c00; }
+  to { box-shadow: 0 0 30px #ff4500; }
+}
