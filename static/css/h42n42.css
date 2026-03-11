@@ -51,6 +51,7 @@ html, body {
   /* transition: background-color 0.3s, transform 0.2s, box-shadow 0.3s; */
 }
 
+/* is this needed? */
 .creet:active {
   cursor: grabbing;
   transform: scale(1.2);
@@ -74,6 +75,7 @@ html, body {
   animation: pulse-glow 1s infinite alternate;
 }
 
+/* is this needed? */
 @keyframes pulse-glow {
   from { box-shadow: 0 0 10px #ff8c00; }
   to { box-shadow: 0 0 30px #ff4500; }

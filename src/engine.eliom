@@ -19,6 +19,7 @@ type creet = {
   mutable sick_since : int; (* Timestamp in ms *)
   mutable last_evolution_check_interval : int; (* Track 10s blocks *)
   mutable size: float;
+  (* do i add the creet div to itself so no get creet-id? *)
 }
 
 type game_state_record = {
@@ -56,20 +57,6 @@ let game_state: game_state_record ref = ref {
 let get_game_container () =
   Dom_html.getElementById "game-container"
 
-(* when calculating spawn we have code in common re factor *)
-let movement_change creet =
-  let change_probability = 0.01 in (* 1% chance per frame *)
-  if Random.float 1.0 < change_probability then begin
-    let new_dx = (Random.float 2.0) -. 1.0 in
-    let new_dy = (Random.float 2.0) -. 1.0 in
-    let magnitude = sqrt (new_dx *. new_dx +. new_dy *. new_dy) in
-    if magnitude > 0.0 then begin
-      creet.dir_x <- new_dx /. magnitude;
-      creet.dir_y <- new_dy /. magnitude
-    end
-  end;
-  ()
-
 let check_collision_with_river creet =
   let (river_top, river_bottom) = !game_state.river_zone in
   if creet.pos_y >= river_top && creet.pos_y <= river_bottom then begin
@@ -78,13 +65,15 @@ let check_collision_with_river creet =
     creet.kind <- Sick;
     let div = Dom_html.getElementById ("creet-" ^ string_of_int creet.id) in
     div##.classList##add (Js.string "sick");
-    Printf.printf "Checking river collision for Creet %d at y=%.1f (River: %.1f-%.1f)\n" 
-    creet.id creet.pos_y river_top river_bottom;
+
+    (*! print info, remove me *)
+    (* Printf.printf "Checking river collision for Creet %d at y=%.1f (River: %.1f-%.1f)\n" 
+    creet.id creet.pos_y river_top river_bottom; *)
   end;
   ()
 
 let handle_bounds creet =
-  let state = !game_state in (* Access the current state *)
+  let state = !game_state in
   
   (* Bounce Right *)
   if creet.pos_x +. creet.size >= state.max_x then begin
@@ -109,15 +98,62 @@ let handle_bounds creet =
   end;
   ()
 
-let check_contamination creet =
+(* let check_contamination creet =
   (* TODO check if the creet coallitioned to another sick creet and if so get sick *)
+  () *)
 
+let update_screen_size () =
+  let container = Dom_html.getElementById "game-container" in
+  let w = float_of_int container##.clientWidth in
+  let h = float_of_int container##.clientHeight in
+  
+  !game_state.max_x <- w;
+  !game_state.max_y <- h;
+
+  !game_state.river_zone <- (0.0, h *. 0.05);
+  !game_state.hospital_zone <- (h *. 0.95, h);
+  ()
+
+let draw_creet creet =
+  let div = Dom_html.getElementById ("creet-" ^ string_of_int creet.id) in
+  div##.style##.left := Js.string (Printf.sprintf "%.1fpx" creet.pos_x);
+  div##.style##.top := Js.string (Printf.sprintf "%.1fpx" creet.pos_y);
+  div##.style##.width := Js.string (Printf.sprintf "%.1fpx" creet.size);
+  div##.style##.height := Js.string (Printf.sprintf "%.1fpx" creet.size);
+  ()
+
+let add_creet_div creet =
+  let creet_html = div ~a:[
+    a_id ("creet-" ^ string_of_int creet.id);
+    a_class ["creet"]
+  ] [] in
+  let div = Eliom_content.Html.To_dom.of_element creet_html in
+  let container = get_game_container () in
+  Dom.appendChild container div;
+  draw_creet creet;
+  ()
+
+(* when calculating spawn we have code in common re factor *)
+let movement_change creet =
+  (* move creet *)
+  creet.pos_x <- creet.pos_x +. (creet.dir_x *. creet.speed *. !game_state.global_speed);
+  creet.pos_y <- creet.pos_y +. (creet.dir_y *. creet.speed *. !game_state.global_speed);
+  let change_probability = 0.01 in (* 1% chance per frame *)
+  if Random.float 1.0 < change_probability then begin
+    let new_dx = (Random.float 2.0) -. 1.0 in
+    let new_dy = (Random.float 2.0) -. 1.0 in
+    let magnitude = sqrt (new_dx *. new_dx +. new_dy *. new_dy) in
+    if magnitude > 0.0 then begin
+      creet.dir_x <- new_dx /. magnitude;
+      creet.dir_y <- new_dy /. magnitude
+    end
+  end;
   ()
 
 let spawn_cricket () =
-  (* TODO separate this function to declare a creet and "draw" the creet ? *)
   Random.self_init (); 
 
+  (* this and movemt change have code in common re factor   *)
   let start_x = Random.float (!game_state.max_x -. 20.0) in
   let start_y = Random.float (!game_state.max_y -. 20.0) in
 
@@ -138,34 +174,22 @@ let spawn_cricket () =
     pos_y = start_y;
     dir_x = final_dx;
     dir_y = final_dy;
-    speed = 3.0; (* base speed, will be multiplied by global_speed *)
+    speed = 3.0;
     is_expired = false;
     is_being_dragged = false;
-    sick_since = 0; (* timestamp when it got sick *)
-    last_evolution_check_interval = 0; (* track 10s blocks for evolution *)
-    size = 20.0; (* base size in pixels, can be used for CSS or collision *)
+    sick_since = 0;
+    last_evolution_check_interval = 0;
+    size = 20.0;
   } in
+
+  (* print direction *)
+  Printf.printf "direction for Creet %d at (River: %.1f.   %.1f)\n" 
+  creet.id creet.pos_x creet.pos_y;
 
   !game_state.creets <- creet :: !game_state.creets;
   !game_state.healthy_count <- !game_state.healthy_count + 1;
 
-  (* TODO separate this function to draw creet and "create" a creet ? -> receives a creet and modify its css *)
-  (* ! add creet ids! *)
-  let creet_html = div ~a:[a_class ["creet"]] [] in
-  
-  (* 2. Convert to a real DOM node so we can set style properties *)
-  let node = Eliom_content.Html.To_dom.of_element creet_html in
-  
-  (* add id *)
-  node##.id := Js.string (Printf.sprintf "creet-%d" creet.id);
-
-  (* Change vw/vh to px *)
-  node##.style##.left := Js.string (Printf.sprintf "%.1fpx" start_x);
-  node##.style##.top := Js.string (Printf.sprintf "%.1fpx" start_y);
-
-  (* 5. Inject it into the container *)
-  let container = get_game_container () in
-  Dom.appendChild container node;
+  add_creet_div creet;
 
   (* call here creet_thread func of creet movement *)
   (* TODO here:
@@ -181,35 +205,28 @@ let spawn_cricket () =
   *)
   ignore (Lwt.async (fun () ->
       let rec test_loop () =
-        (* 1. Get current position (simple parsing or keep state) *)
-        (* move creets function *)
-        creet.pos_x <- creet.pos_x +. (creet.dir_x *. creet.speed *. !game_state.global_speed);
-        creet.pos_y <- creet.pos_y +. (creet.dir_y *. creet.speed *. !game_state.global_speed);
+        (* ! creet_behavior loop *)
 
-        (* 3. Randomly change direction *)
+        (* move creet *)
+        (* creet.pos_x <- creet.pos_x +. (creet.dir_x *. creet.speed *. !game_state.global_speed); *)
+        (* creet.pos_y <- creet.pos_y +. (creet.dir_y *. creet.speed *. !game_state.global_speed); *)
+
+        (* change of behavior for each type of creet *)
+
+        (*? which order for these *)
+        update_screen_size();
         movement_change creet;
         handle_bounds creet;
         check_collision_with_river creet;
 
-        (* Change vw/vh to px *)
-        node##.style##.left := Js.string (Printf.sprintf "%.1fpx" creet.pos_x);
-        node##.style##.top := Js.string (Printf.sprintf "%.1fpx" creet.pos_y);
+        draw_creet creet;
 
-
-        (* ? this shouldnt not be checked here! move its *)
-        if !game_state.is_game_over then 
-          Lwt.return_unit
-        else
-          (* 4. Sleep for ~60fps (1000/60 = 16.6ms) then repeat *)
-          let%lwt () = Lwt_js.sleep (!game_state.frame_per_ms /. 1000.0) in
-          test_loop ()
+        let%lwt () = Lwt_js.sleep (!game_state.frame_per_ms /. 1000.0) in
+        test_loop ()
       in
       test_loop ()
   ));
-  (* ! call out creet_thread func of creet behavior *)
   ()
-
-
 
 let update_game_state () =
     (* TODO spawn_cricket will be called here when done *)
@@ -276,24 +293,12 @@ let rec start_engine last_time =
   end;
   ()
 
-let update_screen_size () =
-  let container = Dom_html.getElementById "game-container" in
-  let w = float_of_int container##.clientWidth in
-  let h = float_of_int container##.clientHeight in
-  
-  !game_state.max_x <- w;
-  !game_state.max_y <- h;
-
-  !game_state.river_zone <- (0.0, h *. 0.05);
-  !game_state.hospital_zone <- (h *. 0.95, h);
-  ()
-
   (* TODO UPDATE BORDERS OF river and hospital every frame? *)
   (* TODO constraint the creets to the area that we see (check comment above) and make them bounce? *)
   (* TODO add you died div and message *)
 let start_game () =
   init_game_state();
-  update_screen_size();
+  (* update_screen_size(); *)
   start_engine !game_state.started_at;
   ()
 
