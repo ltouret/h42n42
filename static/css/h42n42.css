@@ -39,7 +39,7 @@ html, body {
   border-top: 2px solid rgba(255, 255, 255, 0.2);
 }
 
-.cricket {
+.creet {
   position: absolute;
   width: 20px;
   height: 20px;
@@ -48,27 +48,27 @@ html, body {
   box-shadow: 0 0 15px rgba(76, 175, 80, 0.5);
   cursor: grab;
   z-index: 10;
-  transition: background-color 0.3s, transform 0.2s, box-shadow 0.3s;
+  /* transition: background-color 0.3s, transform 0.2s, box-shadow 0.3s; */
 }
 
-.cricket:active {
+.creet:active {
   cursor: grabbing;
   transform: scale(1.2);
   z-index: 100;
 }
 
-.cricket.sick {
-  background-color: #737373; /* Sick Grey */
+.creet.sick {
+  background-color: #737373;
   box-shadow: 0 0 10px rgba(115, 115, 115, 0.5);
 }
 
-.cricket.mean {
+.creet.mean {
   background-color: #a020f0; /* Purple */
   box-shadow: 0 0 20px rgba(160, 32, 240, 0.8);
   border: 2px solid white;
 }
 
-.cricket.berserk {
+.creet.berserk {
   background-color: #ff8c00; /* Dark Orange/Berserk */
   box-shadow: 0 0 25px rgba(255, 140, 0, 0.9);
   animation: pulse-glow 1s infinite alternate;
@@ -77,4 +77,24 @@ html, body {
 @keyframes pulse-glow {
   from { box-shadow: 0 0 10px #ff8c00; }
   to { box-shadow: 0 0 30px #ff4500; }
+}
+
+#death-screen {
+  position: fixed; /* Stay in place even if screen shakes */
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%); /* The 'True Center' trick */
+  z-index: 1000;
+  pointer-events: none; /* Let clicks pass through it */
+}
+
+#death-screen img {
+  max-width: 90vw;
+  height: auto;
+  opacity: 0;
+  transition: opacity 1.5s ease-in; /* Dramatic fade-in */
+}
+
+#death-screen.active img {
+  opacity: 1;
 }
