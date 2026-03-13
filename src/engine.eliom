@@ -60,21 +60,40 @@ let get_game_container () =
 (*? maybe add creet node to creet struct to not have to look for id *)
 let set_creet_sick creet =
   if creet.kind = Healthy && not creet.is_being_dragged then begin
-    creet.sick_since <- int_of_float ((new%js Js.date_now)##getTime);
-    !game_state.healthy_count <- !game_state.healthy_count - 1;
     creet.kind <- Sick;
+    creet.sick_since <- int_of_float ((new%js Js.date_now)##getTime);
+    creet.last_evolution_check_interval <- 0;
+    creet.speed <- creet.speed *. 0.85;
+    !game_state.healthy_count <- !game_state.healthy_count - 1;
     let div = Dom_html.getElementById ("creet-" ^ string_of_int creet.id) in
     div##.classList##add (Js.string "sick");
   end;
   ()
 
+let set_creet_cured creet =
+  if creet.kind = Sick && creet.is_being_dragged then begin
+    creet.kind <- Healthy;
+    creet.sick_since <- 0;
+    creet.last_evolution_check_interval <- 0;
+    creet.speed <- 2.0;
+    !game_state.healthy_count <- !game_state.healthy_count + 1;
+    let div = Dom_html.getElementById ("creet-" ^ string_of_int creet.id) in
+    div##.classList##remove (Js.string "sick");
+  end;
+  ()
+
 let check_collision_with_river creet =
-  let (river_top, river_bottom) = !game_state.river_zone in
-  if creet.pos_y >= river_top && creet.pos_y <= river_bottom then begin
-    set_creet_sick creet;
-    (*! print info, remove me *)
-    (* Printf.printf "Checking river collision for Creet %d at y=%.1f (River: %.1f-%.1f)\n" 
-    creet.id creet.pos_y river_top river_bottom; *)
+  let (_, river_bottom) = !game_state.river_zone in
+  if creet.pos_y <= river_bottom then begin
+    set_creet_sick creet
+  end;
+  ()
+
+let check_collision_with_hospital creet =
+  let (hosp_start, _) = !game_state.hospital_zone in
+  let cricket_bottom = creet.pos_y +. creet.size in
+  if cricket_bottom >= hosp_start then begin
+    set_creet_cured creet
   end;
   ()
 
@@ -131,23 +150,27 @@ let draw_creet creet =
 let add_creet_click_events creet div =
   Lwt.async (fun () ->
     Lwt_js_events.mousedowns div (fun ev _ ->
-      Dom.preventDefault ev;
-      creet.size <- 30.0;
-      creet.is_being_dragged <- true;
-      div##.classList##add (Js.string "dragging");
-      Lwt.pick [
-        Lwt_js_events.mousemoves Dom_html.window (fun ev _ ->
-          creet.pos_x <- float_of_int ev##.clientX -. (creet.size /. 2.0);
-          creet.pos_y <- float_of_int ev##.clientY -. (creet.size /. 2.0);
-          Lwt.return_unit
-        );
-        (let%lwt _ = Lwt_js_events.mouseup Dom_html.window in
-          div##.classList##remove (Js.string "dragging");
-          creet.is_being_dragged <- false;
-          creet.size <- 20.0;
-          Firebug.console##log (Js.string "Released!");
-          Lwt.return_unit)
-      ]
+      if creet.kind = Healthy || creet.kind = Sick then begin
+        Dom.preventDefault ev;
+        creet.size <- 30.0;
+        creet.is_being_dragged <- true;
+        div##.classList##add (Js.string "dragging");
+        Lwt.pick [
+          Lwt_js_events.mousemoves Dom_html.window (fun ev _ ->
+            creet.pos_x <- float_of_int ev##.clientX -. (creet.size /. 2.0);
+            creet.pos_y <- float_of_int ev##.clientY -. (creet.size /. 2.0);
+            Lwt.return_unit
+          );
+          (let%lwt _ = Lwt_js_events.mouseup Dom_html.window in
+            div##.classList##remove (Js.string "dragging");
+            creet.is_being_dragged <- false;
+            creet.size <- 20.0;
+            Lwt.return_unit)
+        ]
+      end
+      else begin
+        Lwt.return_unit
+      end
     )
   );
   ()
@@ -186,6 +209,53 @@ let movement_change creet =
   end;
   ()
 
+(* ! fast evolution for testing change back! *)
+let check_evolution creet =
+  if creet.kind = Sick && creet.is_being_dragged = false then begin
+    let now = int_of_float ((new%js Js.date_now)##getTime) in
+    let sick_duration = now - creet.sick_since in
+    let evolution_interval = 1000 in
+    if sick_duration >= creet.last_evolution_check_interval + evolution_interval then begin
+      creet.last_evolution_check_interval <- creet.last_evolution_check_interval + evolution_interval;
+      let evolution_chance = 0.5 in
+      if Random.float 1.0 < evolution_chance then begin
+        (* ! delete the console log *)
+        Firebug.console##log (Js.string "WE EVOLEEEE!");
+        if Random.float 1.0 < 0.5 then begin
+          creet.kind <- Berserk;
+          (* creet.speed <- creet.speed *. 1.5; Increase speed for Berserk *)
+          let div = Dom_html.getElementById ("creet-" ^ string_of_int creet.id) in
+          div##.classList##add (Js.string "berserk");
+        end else begin
+          creet.kind <- Mean;
+          (* creet.speed <- creet.speed *. 1.2; Increase speed for Mean *)
+          let div = Dom_html.getElementById ("creet-" ^ string_of_int creet.id) in
+          div##.classList##add (Js.string "mean");
+        end;
+      end;
+    end;
+  end;
+  ()
+
+let creet_sick_behavior creet =
+  (* TODO add sick behavior here *)
+  check_collision_with_hospital creet;
+  check_evolution creet;
+  ()
+
+let creet_mean_behavior creet =
+  creet.size <- creet.size *. 0.85;
+  (* TODO add mean behavior here *)
+  (* dies after minute *)
+  (* follow closer healthy creet *)
+  ()
+
+let creet_berserk_behavior creet =
+  (* TODO add berserk behavior here *)
+  (* gets bigger X4 then dies*)
+  (* after two mins 30 secs ? *)
+  ()
+
 let spawn_cricket () =
   let start_x = Random.float (!game_state.max_x -. 20.0) in
   let start_y = Random.float (!game_state.max_y -. 20.0) in
@@ -197,17 +267,16 @@ let spawn_cricket () =
     pos_y = start_y;
     dir_x = final_dx;
     dir_y = final_dy;
-    speed = 1.0;
+    speed = 2.0;
     is_expired = false;
     is_being_dragged = false;
     sick_since = 0;
-    last_evolution_check_interval = 0;
+    last_evolution_check_interval = 0; (* do we need this? - could use sick_since? *)
     size = 20.0;
   } in
 
-  (* print direction *)
-  Printf.printf "direction for Creet %d at (River: %.1f.   %.1f)\n" 
-  creet.id creet.pos_x creet.pos_y;
+  (*! remove meee print direction *)
+  Printf.printf "direction for Creet %d at (River: %.1f.   %.1f)\n" creet.id creet.pos_x creet.pos_y;
 
   !game_state.creets <- creet :: !game_state.creets;
   !game_state.healthy_count <- !game_state.healthy_count + 1;
@@ -220,31 +289,34 @@ let spawn_cricket () =
     check every few secs change direction randomly
     check for borders and change direction if they hit the borders
     check for collision with river to see if they get sick
-    ? check get if they get dragged to the hospital to see if they get cured
-    ? if the creet is being dragged then skip the movement
+    check get if they get dragged to the hospital to see if they get cured
+    if the creet is being dragged then skip the movement
     ? check if they got contaminated from another sick creet
-    ? check for evolution every 10s for sick creets into berserk - mean
+    check for evolution every 10s for sick creets into berserk - mean
     ? code mean and berserk behavior
     ? check for expiration
   *)
+  (* ! creet_behavior loop *)
   ignore (Lwt.async (fun () ->
-      let rec test_loop () =
-        (* ! creet_behavior loop *)
+      let rec creet_loop () =
 
         (* change of behavior for each type of creet *)
+        let () = match creet.kind with
+        | Sick -> creet_sick_behavior creet
+        | Mean -> creet_mean_behavior creet
+        | Berserk -> creet_berserk_behavior creet
+        | Healthy -> check_collision_with_river creet;
+        in
 
         (*? which order for these *)
-        (* update_screen_size(); *)
         movement_change creet;
         handle_bounds creet;
-        check_collision_with_river creet;
-
         draw_creet creet;
 
         let%lwt () = Lwt_js.sleep (!game_state.frame_per_ms /. 1000.0) in
-        test_loop ()
+        creet_loop ()
       in
-      test_loop ()
+      creet_loop ()
   ));
   ()
 
@@ -319,26 +391,26 @@ let rec start_engine last_time =
       (* Optional: Print to console to verify it's working *)
       (* Firebug.console##log (Js.string "Window resized, bounds updated."); *)
       Js._true
-  );
+    );
   ()
 
   (* TODO UPDATE BORDERS OF river and hospital every frame? *)
   (* TODO constraint the creets to the area that we see (check comment above) and make them bounce? *)
   (* TODO add you died div and message *)
+  (* TODO remove fast mode of evolution!! *)
 let start_game () =
   Random.self_init (); 
   init_game_state();
   update_screen_size();
   setup_resize_listener ();
-  start_engine !game_state.started_at;
+  (* ! start game engine after for now not testing it *)
+  (* start_engine !game_state.started_at; *)
   ()
 
 (* Simple test: Spawn 5 crickets when the page loads *)
 let _ =
   let%lwt _ = Lwt_js_events.onload () in
-    init_game_state(); (* remove this later just for testing *)
-    update_screen_size();
-    setup_resize_listener ();
+    start_game ();
     for _ = 1 to 5 do
       ignore (spawn_cricket ())
     done;

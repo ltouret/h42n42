@@ -24,7 +24,7 @@ html, body {
   background: linear-gradient(to bottom, #0051ff, #00a2ff);
   opacity: 0.6;
   z-index: 1;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+  /* border-bottom: 2px solid rgba(255, 255, 255, 0.2); */
 }
 
 .hospital {
@@ -36,7 +36,7 @@ html, body {
   background: linear-gradient(to top, #ff0000, #ff4d4d);
   opacity: 0.6;
   z-index: 1;
-  border-top: 2px solid rgba(255, 255, 255, 0.2);
+  /* border-top: 2px solid rgba(255, 255, 255, 0.2); */
 }
 
 .creet {
@@ -61,15 +61,15 @@ html, body {
   box-shadow: 0 0 10px rgba(115, 115, 115, 0.5);
 }
 
-.creet.mean {
+.creet.sick.mean {
   background-color: #a020f0; /* Purple */
   box-shadow: 0 0 20px rgba(160, 32, 240, 0.8);
-  border: 2px solid white;
+  /* border: 2px solid white; */
 }
 
-.creet.berserk {
+.creet.sick.berserk {
   background-color: #ff8c00; /* Dark Orange/Berserk */
-  box-shadow: 0 0 25px rgba(255, 140, 0, 0.9);
+  /* box-shadow: 0 0 25px rgba(255, 140, 0, 0.9); */
   animation: pulse-glow 1s infinite alternate;
 }
 
