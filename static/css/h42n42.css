@@ -48,14 +48,12 @@ html, body {
   box-shadow: 0 0 15px rgba(76, 175, 80, 0.5);
   cursor: grab;
   z-index: 10;
-  /* transition: background-color 0.3s, transform 0.2s, box-shadow 0.3s; */
+  user-select: none;
 }
 
-/* is this needed? */
-.creet:active {
+.creet.dragging {
   cursor: grabbing;
-  transform: scale(1.2);
-  z-index: 100;
+  z-index: 1000;
 }
 
 .creet.sick {
