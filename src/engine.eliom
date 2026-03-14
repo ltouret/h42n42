@@ -18,6 +18,7 @@ type creet = {
   mutable is_being_dragged : bool;
   mutable sick_since : int; (* Timestamp in ms *)
   mutable last_evolution_check_interval : int; (* Track 10s blocks *)
+  mutable evolution_since : int; (* Timestamp of last evolution *)
   mutable size: float;
   (* do i add the creet div to itself so no get creet-id? *)
 }
@@ -63,6 +64,7 @@ let set_creet_sick creet =
     creet.kind <- Sick;
     creet.sick_since <- int_of_float ((new%js Js.date_now)##getTime);
     creet.last_evolution_check_interval <- 0;
+    creet.evolution_since <- 0;
     creet.speed <- creet.speed *. 0.85;
     !game_state.healthy_count <- !game_state.healthy_count - 1;
     let div = Dom_html.getElementById ("creet-" ^ string_of_int creet.id) in
@@ -75,6 +77,7 @@ let set_creet_cured creet =
     creet.kind <- Healthy;
     creet.sick_since <- 0;
     creet.last_evolution_check_interval <- 0;
+    creet.evolution_since <- 0;
     creet.speed <- 2.0;
     !game_state.healthy_count <- !game_state.healthy_count + 1;
     let div = Dom_html.getElementById ("creet-" ^ string_of_int creet.id) in
@@ -147,6 +150,16 @@ let draw_creet creet =
   div##.style##.height := Js.string (Printf.sprintf "%.1fpx" creet.size);
   ()
 
+(* ! ERASE ME *)
+(* ! ERASE ME *)
+(* ! ERASE ME *)
+let string_of_kind kind =
+  match kind with
+  | Healthy -> "Healthy"
+  | Sick    -> "Sick"
+  | Berserk -> "Berserk"
+  | Mean    -> "Mean" 
+
 let add_creet_click_events creet div =
   Lwt.async (fun () ->
     Lwt_js_events.mousedowns div (fun ev _ ->
@@ -157,16 +170,25 @@ let add_creet_click_events creet div =
         div##.classList##add (Js.string "dragging");
         Lwt.pick [
           Lwt_js_events.mousemoves Dom_html.window (fun ev _ ->
+            (* ! remove me *)
+            (* Printf.printf "Dragging Creet %s to (%.1f, %.1f)\n" (string_of_kind creet.kind) creet.pos_x creet.pos_y; *)
             creet.pos_x <- float_of_int ev##.clientX -. (creet.size /. 2.0);
             creet.pos_y <- float_of_int ev##.clientY -. (creet.size /. 2.0);
             Lwt.return_unit
           );
           (let%lwt _ = Lwt_js_events.mouseup Dom_html.window in
-            div##.classList##remove (Js.string "dragging");
-            creet.is_being_dragged <- false;
-            creet.size <- 20.0;
-            Lwt.return_unit)
-        ]
+            Lwt.return_unit);
+          (let rec watch_evolution () =
+            if creet.kind = Mean || creet.kind = Berserk then
+              Lwt.return_unit
+            else
+              let%lwt () = Lwt_js.sleep 0.1 in watch_evolution ()
+          in watch_evolution ())
+        ] >>= fun () ->
+        creet.is_being_dragged <- false;
+        div##.classList##remove (Js.string "dragging");
+        creet.size <- 20.0;
+        Lwt.return_unit
       end
       else begin
         Lwt.return_unit
@@ -209,9 +231,10 @@ let movement_change creet =
   end;
   ()
 
+(* TODO remove fast evolve! *)
 (* ! fast evolution for testing change back! *)
 let check_evolution creet =
-  if creet.kind = Sick && creet.is_being_dragged = false then begin
+  if creet.kind = Sick then begin
     let now = int_of_float ((new%js Js.date_now)##getTime) in
     let sick_duration = now - creet.sick_since in
     let evolution_interval = 1000 in
@@ -219,16 +242,15 @@ let check_evolution creet =
       creet.last_evolution_check_interval <- creet.last_evolution_check_interval + evolution_interval;
       let evolution_chance = 0.5 in
       if Random.float 1.0 < evolution_chance then begin
-        (* ! delete the console log *)
-        Firebug.console##log (Js.string "WE EVOLEEEE!");
         if Random.float 1.0 < 0.5 then begin
           creet.kind <- Berserk;
-          (* creet.speed <- creet.speed *. 1.5; Increase speed for Berserk *)
+          creet.evolution_since <- int_of_float ((new%js Js.date_now)##getTime);
           let div = Dom_html.getElementById ("creet-" ^ string_of_int creet.id) in
           div##.classList##add (Js.string "berserk");
         end else begin
           creet.kind <- Mean;
-          (* creet.speed <- creet.speed *. 1.2; Increase speed for Mean *)
+          creet.evolution_since <- int_of_float ((new%js Js.date_now)##getTime);
+          creet.size <- creet.size *. 0.85;
           let div = Dom_html.getElementById ("creet-" ^ string_of_int creet.id) in
           div##.classList##add (Js.string "mean");
         end;
@@ -243,17 +265,128 @@ let creet_sick_behavior creet =
   check_evolution creet;
   ()
 
+  let hunt_closest_healthy creet =
+  (* We start with an 'infinite' distance so the first healthy creet found always becomes the target *)
+  let closest_dist = ref 1000000.0 in
+  let target_dir = ref None in
+
+  List.iter (fun other ->
+    if other.id <> creet.id && other.kind = Healthy then begin
+      let dx = other.pos_x -. creet.pos_x in
+      let dy = other.pos_y -. creet.pos_y in
+      let distance = sqrt (dx *. dx +. dy *. dy) in
+
+      (* If this one is closer than the closest one we've seen so far... *)
+      if distance < !closest_dist then begin
+        closest_dist := distance;
+        (* Store the direction to this specific target *)
+        target_dir := Some (dx /. distance, dy /. distance)
+      end
+    end
+  ) !game_state.creets;
+
+  (* Now, only steer if we actually found a target *)
+  match !target_dir with
+  | Some (tdx, tdy) ->
+      (* Apply the smoothing (Average of current direction and target direction) *)
+      creet.dir_x <- (creet.dir_x +. tdx) /. 2.0;
+      creet.dir_y <- (creet.dir_y +. tdy) /. 2.0;
+      
+      (* Re-normalize to keep speed constant *)
+      let length = sqrt (creet.dir_x *. creet.dir_x +. creet.dir_y *. creet.dir_y) in
+      if length > 0.0 then begin
+        creet.dir_x <- creet.dir_x /. length;
+        creet.dir_y <- creet.dir_y /. length;
+      end
+  | None -> () (* No healthy creets left? Just keep moving straight *)
+
+  (* ! add real times here *)
 let creet_mean_behavior creet =
-  creet.size <- creet.size *. 0.85;
   (* TODO add mean behavior here *)
   (* dies after minute *)
+  let now = int_of_float ((new%js Js.date_now)##getTime) in
+  if now - creet.evolution_since >= 30000 then begin
+    (* Printf.printf "We mean dead now\n"; *)
+    creet.is_expired <- true;
+  end;
   (* follow closer healthy creet *)
+  hunt_closest_healthy creet;
+  (* List.iter (fun other_creet ->
+    if other_creet.id <> creet.id && other_creet.kind = Healthy then begin
+      let dx = other_creet.pos_x -. creet.pos_x in
+      let dy = other_creet.pos_y -. creet.pos_y in
+      let distance = sqrt (dx *. dx +. dy *. dy) in
+      if distance < 550.0 then begin
+        let dir_x = dx /. distance in
+        let dir_y = dy /. distance in
+        creet.dir_x <- (creet.dir_x +. dir_x) /. 2.0;
+        creet.dir_y <- (creet.dir_y +. dir_y) /. 2.0;
+        let length = sqrt (creet.dir_x *. creet.dir_x +. creet.dir_y *. creet.dir_y) in
+        if length > 0.0 then begin
+          creet.dir_x <- creet.dir_x /. length;
+          creet.dir_y <- creet.dir_y /. length;
+        end;
+      end;
+    end
+  ) !game_state.creets; *)
   ()
 
+  (* Inside creet_mean_behavior *)
+(* let hunt_healthy creet =
+  let target_found = ref false in
+  
+  List.iter (fun other ->
+    (* Only care about Healthy ones *)
+    if other.id <> creet.id && other.kind = Healthy then begin
+      let dx = other.pos_x -. creet.pos_x in
+      let dy = other.pos_y -. creet.pos_y in
+      let distance = sqrt (dx *. dx +. dy *. dy) in
+
+      (* HUNTING: Only steer if within range *)
+      if distance < 400.0 then begin 
+        target_found := true;
+        (* Weight the steering: 0.1 makes it a gradual turn, not a snap *)
+        creet.dir_x <- creet.dir_x +. (dx /. distance *. 0.1);
+        creet.dir_y <- creet.dir_y +. (dy /. distance *. 0.1);
+      end
+    end
+  ) !game_state.creets;
+
+  (* Normalize only if we moved/steered *)
+  let length = sqrt (creet.dir_x *. creet.dir_x +. creet.dir_y *. creet.dir_y) in
+  if length > 0.0 then begin
+    creet.dir_x <- creet.dir_x /. length;
+    creet.dir_y <- creet.dir_y /. length;
+  end *)
+
+(* The infection logic is now GONE from here—it's handled by the Healthy creet *)
+
+  (* ! add real times here *)
 let creet_berserk_behavior creet =
   (* TODO add berserk behavior here *)
   (* gets bigger X4 then dies*)
-  (* after two mins 30 secs ? *)
+  let now = int_of_float ((new%js Js.date_now)##getTime) in
+  if now - creet.evolution_since >= 2000 then begin
+    creet.size <- creet.size *. 1.1;
+    (* Printf.printf "We big now %f\n" creet.size; *)
+    creet.evolution_since <- now;
+  end;
+  if creet.size >= 80.0 then begin
+    creet.is_expired <- true;
+  end;
+  ()
+
+let creet_healthy_behavior creet =
+  (* TODO add healthy behavior here *)
+  check_collision_with_river creet;
+  (* add logic that checks if it got contaminated by other creet *)
+  ()
+
+let clean_expired_creet creet =
+  if creet.is_expired then begin
+     let div = Dom_html.getElementById ("creet-" ^ string_of_int creet.id) in
+      Dom.removeChild (get_game_container ()) div;
+  end;
   ()
 
 let spawn_cricket () =
@@ -271,7 +404,8 @@ let spawn_cricket () =
     is_expired = false;
     is_being_dragged = false;
     sick_since = 0;
-    last_evolution_check_interval = 0; (* do we need this? - could use sick_since? *)
+    last_evolution_check_interval = 0;
+    evolution_since = 0;
     size = 20.0;
   } in
 
@@ -293,28 +427,34 @@ let spawn_cricket () =
     if the creet is being dragged then skip the movement
     ? check if they got contaminated from another sick creet
     check for evolution every 10s for sick creets into berserk - mean
-    ? code mean and berserk behavior
-    ? check for expiration
+    berserk behavior
+    ? code mean behavior
+    check for expiration
   *)
   (* ! creet_behavior loop *)
   ignore (Lwt.async (fun () ->
       let rec creet_loop () =
+        if !game_state.is_game_over || creet.is_expired then begin
+          clean_expired_creet creet;
+          Lwt.return_unit
+        end else begin
+          let () = match creet.kind with
+          | Sick -> creet_sick_behavior creet
+          | Mean -> creet_mean_behavior creet
+          | Berserk -> creet_berserk_behavior creet
+          | Healthy -> creet_healthy_behavior creet
+          in
 
-        (* change of behavior for each type of creet *)
-        let () = match creet.kind with
-        | Sick -> creet_sick_behavior creet
-        | Mean -> creet_mean_behavior creet
-        | Berserk -> creet_berserk_behavior creet
-        | Healthy -> check_collision_with_river creet;
-        in
+          (*! if expired we dont do this add protection! *)
+          (*? which order for these *)
+          movement_change creet;
+          handle_bounds creet;
+          draw_creet creet;
+          (* clean_expired_creet creet; *)
 
-        (*? which order for these *)
-        movement_change creet;
-        handle_bounds creet;
-        draw_creet creet;
-
-        let%lwt () = Lwt_js.sleep (!game_state.frame_per_ms /. 1000.0) in
-        creet_loop ()
+          let%lwt () = Lwt_js.sleep (!game_state.frame_per_ms /. 1000.0) in
+          creet_loop ()
+        end
       in
       creet_loop ()
   ));
@@ -411,7 +551,7 @@ let start_game () =
 let _ =
   let%lwt _ = Lwt_js_events.onload () in
     start_game ();
-    for _ = 1 to 5 do
+    for _ = 1 to 20 do
       ignore (spawn_cricket ())
     done;
     Lwt.return_unit

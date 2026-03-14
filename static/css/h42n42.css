@@ -69,8 +69,8 @@ html, body {
 
 .creet.sick.berserk {
   background-color: #ff8c00; /* Dark Orange/Berserk */
-  /* box-shadow: 0 0 25px rgba(255, 140, 0, 0.9); */
-  animation: pulse-glow 1s infinite alternate;
+  box-shadow: 0 0 25px rgba(255, 140, 0, 0.9);
+  /* animation: pulse-glow 1s infinite alternate; */
 }
 
 /* is this needed? */
