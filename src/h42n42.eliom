@@ -35,7 +35,6 @@ let () =
   H42n42_app.register
     ~service:main_service
     (fun () () ->
-      Eliom_lib.debug "Browser request received!";
       Lwt.return
       (Eliom_tools.F.html
          ~title:"H42N42"

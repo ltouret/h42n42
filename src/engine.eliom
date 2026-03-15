@@ -16,21 +16,20 @@ type creet = {
   mutable speed : float;
   mutable is_expired : bool;
   mutable is_being_dragged : bool;
-  mutable sick_since : int; (* Timestamp in ms *)
-  mutable last_evolution_check_interval : int; (* Track 10s blocks *)
-  mutable evolution_since : int; (* Timestamp of last evolution *)
+  mutable sick_since : int;
+  mutable last_evolution_check_interval : int;
+  mutable evolution_since : int;
   mutable size: float;
-  (* do i add the creet div to itself so no get creet-id? *)
 }
 
 type game_state_record = {
-  mutable creet_id_counter : int; (* to give each creet a unique id *)
-  mutable started_at : int;            (* Start timestamp *)
-  mutable last_spawn_time : int;       (* Last time we birthed a creet *)
-  mutable last_speed_up_time : int;    (* Last time difficulty increased *)
-  mutable global_speed : float;        (* Multiplier for all creet movement *)
-  mutable healthy_count : int;         (* Current count for win/loss check *)
-  mutable creets : creet list;         (* Our source-of-truth list *)
+  mutable creet_id_counter : int;
+  mutable started_at : int;
+  mutable last_spawn_time : int;
+  mutable last_speed_up_time : int;
+  mutable global_speed : float;
+  mutable healthy_count : int;
+  mutable creets : creet list;
   mutable is_game_over : bool;
   mutable frame_per_ms: float;
   mutable max_x : float;
@@ -40,14 +39,14 @@ type game_state_record = {
 }
 
 let game_state: game_state_record = {
-  creet_id_counter = 0; (* to give each creet a unique id *)
-  started_at = 0; (* to calculate delta *)
-  last_spawn_time = 0; (* every time 3 second pass create another one *)
-  last_speed_up_time = 0; (* every few seconds go faster *)
-  global_speed = 1.0; (*aumgemts every few secs*)
-  healthy_count = 0; (* if 0 then game over *)
-  creets = []; (* if empty game over *)
-  is_game_over = false; (* to stop game execution *)
+  creet_id_counter = 0;
+  started_at = 0;
+  last_spawn_time = 0;
+  last_speed_up_time = 0;
+  global_speed = 1.0;
+  healthy_count = 0;
+  creets = [];
+  is_game_over = false;
   frame_per_ms = 0.0;
   max_x = 0.0;
   max_y = 0.0;
@@ -58,7 +57,6 @@ let game_state: game_state_record = {
 let get_game_container () =
   Dom_html.getElementById "game-container"
 
-(*? maybe add creet node to creet struct to not have to look for id *)
 let set_creet_sick creet =
   if creet.kind = Healthy && not creet.is_being_dragged then begin
     creet.kind <- Sick;
@@ -101,32 +99,24 @@ let check_collision_with_hospital creet =
   ()
 
 let handle_bounds creet =
-  (* Bounce Right *)
   if creet.pos_x +. creet.size >= game_state.max_x then begin
     creet.pos_x <- game_state.max_x -. creet.size;
     creet.dir_x <- -.creet.dir_x;
   end
-  (* Bounce Left *)
   else if creet.pos_x <= 0.0 then begin
     creet.pos_x <- 0.0;
     creet.dir_x <- -.creet.dir_x;
   end;
 
-  (* Bounce Bottom *)
   if creet.pos_y +. creet.size >= game_state.max_y then begin
     creet.pos_y <- game_state.max_y -. creet.size;
     creet.dir_y <- -.creet.dir_y;
   end
-  (* Bounce Top *)
   else if creet.pos_y <= 0.0 then begin
     creet.pos_y <- 0.0;
     creet.dir_y <- -.creet.dir_y;
   end;
   ()
-
-(* let check_contamination creet =
-  (* TODO check if the creet coallitioned to another sick creet and if so get sick *)
-  () *)
 
 let update_screen_size () =
   let container = Dom_html.getElementById "game-container" in
@@ -148,16 +138,6 @@ let draw_creet creet =
   div##.style##.height := Js.string (Printf.sprintf "%.1fpx" creet.size);
   ()
 
-(* ! ERASE ME *)
-(* ! ERASE ME *)
-(* ! ERASE ME *)
-let string_of_kind kind =
-  match kind with
-  | Healthy -> "Healthy"
-  | Sick    -> "Sick"
-  | Berserk -> "Berserk"
-  | Mean    -> "Mean" 
-
 let add_creet_click_events creet div =
   Lwt.async (fun () ->
     Lwt_js_events.mousedowns div (fun ev _ ->
@@ -168,8 +148,6 @@ let add_creet_click_events creet div =
         div##.classList##add (Js.string "dragging");
         Lwt.pick [
           Lwt_js_events.mousemoves Dom_html.window (fun ev _ ->
-            (* ! remove me *)
-            (* Printf.printf "Dragging Creet %s to (%.1f, %.1f)\n" (string_of_kind creet.kind) creet.pos_x creet.pos_y; *)
             creet.pos_x <- float_of_int ev##.clientX -. (creet.size /. 2.0);
             creet.pos_y <- float_of_int ev##.clientY -. (creet.size /. 2.0);
             Lwt.return_unit
@@ -187,7 +165,6 @@ let add_creet_click_events creet div =
         div##.classList##remove (Js.string "dragging");
         if creet.kind = Mean then begin
           creet.size <- 20.0 *. 0.85;
-          (* () *)
         end else
           creet.size <- 20.0;
         Lwt.return_unit
@@ -224,7 +201,7 @@ let movement_change creet =
   if creet.is_being_dragged = false then begin
     creet.pos_x <- creet.pos_x +. (creet.dir_x *. creet.speed *. game_state.global_speed);
     creet.pos_y <- creet.pos_y +. (creet.dir_y *. creet.speed *. game_state.global_speed);
-    let change_probability = 0.01 in (* 1% chance per frame *)
+    let change_probability = 0.01 in
     if Random.float 1.0 < change_probability then begin
       let (new_dx, new_dy) = get_random_direction () in
       creet.dir_x <- new_dx;
@@ -233,8 +210,6 @@ let movement_change creet =
   end;
   ()
 
-(* TODO remove fast evolve! *)
-(* ! fast evolution for testing change back! *)
 let check_evolution creet =
   if creet.kind = Sick then begin
     let now = int_of_float ((new%js Js.date_now)##getTime) in
@@ -262,63 +237,48 @@ let check_evolution creet =
   ()
 
 let creet_sick_behavior creet =
-  (* TODO add sick behavior here *)
   check_collision_with_hospital creet;
   check_evolution creet;
   ()
 
   let hunt_closest_healthy creet =
-  (* We start with an 'infinite' distance so the first healthy creet found always becomes the target *)
   let closest_dist = ref 1000000.0 in
   let target_dir = ref None in
 
   List.iter (fun other ->
-    if other.id <> creet.id && other.kind = Healthy then begin
+    if other.id <> creet.id && other.kind = Healthy && not other.is_being_dragged then begin
       let dx = other.pos_x -. creet.pos_x in
       let dy = other.pos_y -. creet.pos_y in
       let distance = sqrt (dx *. dx +. dy *. dy) in
 
-      (* If this one is closer than the closest one we've seen so far... *)
       if distance < !closest_dist then begin
         closest_dist := distance;
-        (* Store the direction to this specific target *)
         target_dir := Some (dx /. distance, dy /. distance)
       end
     end
   ) game_state.creets;
 
-  (* Now, only steer if we actually found a target *)
   match !target_dir with
   | Some (tdx, tdy) ->
-      (* Apply the smoothing (Average of current direction and target direction) *)
       creet.dir_x <- (creet.dir_x +. tdx) /. 2.0;
       creet.dir_y <- (creet.dir_y +. tdy) /. 2.0;
       
-      (* Re-normalize to keep speed constant *)
       let length = sqrt (creet.dir_x *. creet.dir_x +. creet.dir_y *. creet.dir_y) in
       if length > 0.0 then begin
         creet.dir_x <- creet.dir_x /. length;
         creet.dir_y <- creet.dir_y /. length;
       end
-  | None -> () (* No healthy creets left? Just keep moving straight *)
+  | None -> ()
 
-  (* ! add real times here *)
 let creet_mean_behavior creet =
-  (* TODO add mean behavior here *)
-  (* dies after minute *)
   let now = int_of_float ((new%js Js.date_now)##getTime) in
   if now - creet.evolution_since >= 30000 then begin
-    (* Printf.printf "We mean dead now\n"; *)
     creet.is_expired <- true;
   end;
-  (* follow closer healthy creet *)
   hunt_closest_healthy creet;
   ()
 
-  (* ! add real times here *)
 let creet_berserk_behavior creet =
-  (* TODO add berserk behavior here *)
-  (* gets bigger X4 then dies*)
   let now = int_of_float ((new%js Js.date_now)##getTime) in
   if now - creet.evolution_since >= 2000 then begin
     creet.size <- creet.size *. 1.1;
@@ -406,9 +366,6 @@ let spawn_creet () =
     size = 20.0;
   } in
 
-  (*! remove meee print direction *)
-  Printf.printf "direction for Creet %d at (River: %.1f.   %.1f)\n" creet.id creet.pos_x creet.pos_y;
-
   game_state.creets <- creet :: game_state.creets;
   game_state.healthy_count <- game_state.healthy_count + 1;
   game_state.creet_id_counter <- game_state.creet_id_counter + 1;
@@ -418,26 +375,17 @@ let spawn_creet () =
   ()
 
 let update_game_state () =
-    (* TODO spawn_creet will be called here when done *)
-      (* update game engine *)
-      (* ? do i need to save the duration or do i do the math using started_at? *)
-      (* update game game_state *)
-      (* Check how much time passed and: *)
-      (* ? Spawn new creet every 3s if healthy creet *)
       let now = int_of_float ((new%js Js.date_now)##getTime) in
       if now - game_state.last_spawn_time >= 3000 && game_state.healthy_count > 0 then begin
         spawn_creet ();
         game_state.last_spawn_time <- now;
       end;
-      (* ? Check if we need to increase global speed every 15s *)
       if now - game_state.last_speed_up_time >= 15000 then begin
-        Printf.printf "Increasing global speed to %.2f\n" (game_state.global_speed *. 1.1);
         game_state.global_speed <- game_state.global_speed *. 1.1;
         game_state.last_speed_up_time <- now;
       end;
   ()
 
-(*? setup 5 creets at the start! *)
 let init_game_state () =
   Random.self_init ();
   let initial_time = int_of_float ((new%js Js.date_now)##getTime) in
@@ -456,18 +404,13 @@ let init_game_state () =
   game_state.hospital_zone <- (0.0, 0.0);
   ()
 
-(* re work *)
 let rec start_engine last_time =
-  (* calculate delta between now - last_ms *)
   let now = int_of_float ((new%js Js.date_now)##getTime) in
   let delta = now - last_time in
-  if game_state.is_game_over then begin
+  if game_state.is_game_over then
     ()
-    (* ? *)
-  end
   else if float_of_int (delta) >= game_state.frame_per_ms then begin
-    (* ? should start with 5 so it shouldnt break *)
-if game_state.healthy_count <= 0 then begin
+    if game_state.healthy_count <= 0 then begin
       game_state.is_game_over <- true;
       let death_div = Dom_html.getElementById "death-screen" in
         death_div##.classList##add (Js.string "active");
@@ -479,15 +422,11 @@ if game_state.healthy_count <= 0 then begin
         in
         ()
     end else begin
-      (* update game game_state *)
-      (* 3. Spawn new creet every 3s if healthy creet *)
-      (* 4. Increase global speed every 15s *)
       update_game_state();
       ignore (Dom_html.window##requestAnimationFrame (Js.wrap_callback (fun _ -> start_engine now)));
       ()
     end
   end else begin
-    (* call rAF to modify the screen if enough delta time passed *)
     ignore (Dom_html.window##requestAnimationFrame (Js.wrap_callback (fun _ -> start_engine last_time)))
   end;
   ()
@@ -495,15 +434,10 @@ if game_state.healthy_count <= 0 then begin
   let setup_resize_listener () =
     Dom_html.window##.onresize := Dom_html.handler (fun _ev ->
       update_screen_size ();
-      (* Optional: Print to console to verify it's working *)
-      (* Firebug.console##log (Js.string "Window resized, bounds updated."); *)
       Js._true
     );
   ()
 
-  (* TODO add you died div and message *)
-  (* TODO remove fast mode of evolution!! *)
-  (* TODO add production docker and README *)
 let start_game () =
   init_game_state();
   update_screen_size();
@@ -513,8 +447,7 @@ let start_game () =
       spawn_creet ();
       starting_creets (n - 1)
     end
-  in starting_creets (Random.int 6 + 50);
-  Printf.printf "Spawned %d initial creets\n" (game_state.creet_id_counter);
+  in starting_creets (Random.int 6 + 5);
   start_engine game_state.started_at;
   ()
 

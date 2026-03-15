@@ -13,7 +13,7 @@ A real-time browser game built with OCaml and the Eliom web framework. Manage a 
   - **Mean** (purple): shrinks and actively hunts the closest healthy creet, then dies after 60 seconds.
 - Berserk and Mean creets **cannot be grabbed or cured**.
 - A new creet spawns every 3 seconds and global speed increases every 15 seconds.
-- **Game over** when no healthy creets remain. The game is over, to play aain click the death screen to restart.
+- **Game over** when no healthy creets remain. Click the death screen to restart.
 
 ## Prerequisites
 
