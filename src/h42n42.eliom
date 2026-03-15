@@ -2,7 +2,6 @@
 open Eliom_lib
 open Eliom_content
 open Html.D
-open Tyxml
 ]
 
 module H42n42_app =
@@ -22,6 +21,13 @@ let game_page =
   div ~a:[a_class ["game-container"] ; a_id "game-container"] [
     div ~a:[a_class ["river"] ; a_id "river"] [];
     div ~a:[a_class ["hospital"] ; a_id "hospital"] [];
+    
+    div ~a:[a_id "death-screen"] [
+      img 
+        ~src:(make_uri ~service:(Eliom_service.static_dir ()) ["assets"; "you-died.png"])
+        ~alt:"YOU DIED"
+        ();
+    ]
   ]
 
 let () =

@@ -24,7 +24,6 @@ html, body {
   background: linear-gradient(to bottom, #0051ff, #00a2ff);
   opacity: 0.6;
   z-index: 1;
-  /* border-bottom: 2px solid rgba(255, 255, 255, 0.2); */
 }
 
 .hospital {
@@ -36,7 +35,6 @@ html, body {
   background: linear-gradient(to top, #ff0000, #ff4d4d);
   opacity: 0.6;
   z-index: 1;
-  /* border-top: 2px solid rgba(255, 255, 255, 0.2); */
 }
 
 .creet {
@@ -64,37 +62,44 @@ html, body {
 .creet.sick.mean {
   background-color: #a020f0; /* Purple */
   box-shadow: 0 0 20px rgba(160, 32, 240, 0.8);
-  /* border: 2px solid white; */
 }
 
 .creet.sick.berserk {
   background-color: #ff8c00; /* Dark Orange/Berserk */
   box-shadow: 0 0 25px rgba(255, 140, 0, 0.9);
-  /* animation: pulse-glow 1s infinite alternate; */
-}
-
-/* is this needed? */
-@keyframes pulse-glow {
-  from { box-shadow: 0 0 10px #ff8c00; }
-  to { box-shadow: 0 0 30px #ff4500; }
 }
 
 #death-screen {
-  position: fixed; /* Stay in place even if screen shakes */
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%); /* The 'True Center' trick */
+  display: none; /* Logic will switch this to 'flex' */
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0); /* Start transparent */
   z-index: 1000;
-  pointer-events: none; /* Let clicks pass through it */
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  transition: background 2s ease-in;
+  cursor: pointer; /* Makes it obvious you can click */
+}
+
+/* When the game ends, we add this class via OCaml */
+#death-screen.active {
+  display: flex;
+  background: rgba(0, 0, 0, 0.7); /* Fade to dark */
 }
 
 #death-screen img {
   max-width: 90vw;
   height: auto;
   opacity: 0;
-  transition: opacity 1.5s ease-in; /* Dramatic fade-in */
+  filter: brightness(0.5); /* Start dim */
+  transition: opacity 1.5s ease-in, filter 2s ease-in;
 }
 
 #death-screen.active img {
   opacity: 1;
+  filter: brightness(1); /* Fade in and brighten */
 }
