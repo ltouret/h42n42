@@ -359,6 +359,33 @@ let clean_expired_creet creet =
   end;
   ()
 
+let creet_behavior_loop creet =
+  Lwt.async (fun () -> 
+    let rec creet_loop () =
+      if game_state.is_game_over || creet.is_expired then begin
+        clean_expired_creet creet;
+        Lwt.return_unit
+      end else begin
+        let () = match creet.kind with
+        | Sick -> creet_sick_behavior creet
+        | Mean -> creet_mean_behavior creet
+        | Berserk -> creet_berserk_behavior creet
+        | Healthy -> creet_healthy_behavior creet
+        in
+
+        if not creet.is_expired then begin
+          movement_change creet;
+          handle_bounds creet;
+          draw_creet creet;
+        end;
+
+        let%lwt () = Lwt_js.sleep (game_state.frame_per_ms /. 1000.0) in
+        creet_loop ()
+      end
+    in
+    creet_loop ()
+  )
+
 let spawn_creet () =
   let start_x = Random.float (game_state.max_x -. 20.0) in
   let start_y = Random.float (game_state.max_y -. 20.0) in
@@ -387,51 +414,7 @@ let spawn_creet () =
   game_state.creet_id_counter <- game_state.creet_id_counter + 1;
 
   add_creet_div creet;
-
-  (* call here creet_thread func of creet movement *)
-  (* TODO here:
-    create behavior thread of each creet that will update its position every frame based on the speed and direction and global speed,
-    check every few secs change direction randomly
-    check for borders and change direction if they hit the borders
-    check for collision with river to see if they get sick
-    check get if they get dragged to the hospital to see if they get cured
-    if the creet is being dragged then skip the movement
-    check if they got contaminated from another sick creet
-    check for evolution every 10s for sick creets into berserk - mean
-    berserk behavior
-    code mean behavior
-    check for expiration
-    ? move creet_behavior thread to its own function
-  *)
-  (* ! creet_behavior loop *)
-  Lwt.async (fun () -> 
-      let rec creet_loop () =
-        if game_state.is_game_over || creet.is_expired then begin
-          clean_expired_creet creet;
-          Lwt.return_unit
-        end else begin
-          let () = match creet.kind with
-          | Sick -> creet_sick_behavior creet
-          | Mean -> creet_mean_behavior creet
-          | Berserk -> creet_berserk_behavior creet
-          | Healthy -> creet_healthy_behavior creet
-          in
-
-          (*! if expired we dont do this add protection! *)
-          (*? which order for these *)
-          if not creet.is_expired then begin
-            movement_change creet;
-            handle_bounds creet;
-            draw_creet creet;
-            (* clean_expired_creet creet; *)
-          end;
-
-          let%lwt () = Lwt_js.sleep (game_state.frame_per_ms /. 1000.0) in
-          creet_loop ()
-        end
-      in
-      creet_loop ()
-  );
+  creet_behavior_loop creet;
   ()
 
 let update_game_state () =
@@ -456,6 +439,7 @@ let update_game_state () =
 
 (*? setup 5 creets at the start! *)
 let init_game_state () =
+  Random.self_init ();
   let initial_time = int_of_float ((new%js Js.date_now)##getTime) in
   game_state.creet_id_counter <- 0;
   game_state.started_at <- initial_time;
@@ -521,7 +505,6 @@ if game_state.healthy_count <= 0 then begin
   (* TODO remove fast mode of evolution!! *)
   (* TODO add production docker and README *)
 let start_game () =
-  Random.self_init (); 
   init_game_state();
   update_screen_size();
   setup_resize_listener ();
