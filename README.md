@@ -24,7 +24,7 @@ A real-time browser game built with OCaml and the Eliom web framework. Manage a 
 
 1. Clone the repository:
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/ltouret/h42n42
    cd h42n42
    ```
 
@@ -51,12 +51,6 @@ src/
 static/
   css/h42n42.css  — Game styling and animations
   assets/         — Static assets (death screen image)
-```
-
-## Production
-
-```bash
-docker-compose up --build
 ```
 
 ## Development

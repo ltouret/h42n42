@@ -214,10 +214,10 @@ let check_evolution creet =
   if creet.kind = Sick then begin
     let now = int_of_float ((new%js Js.date_now)##getTime) in
     let sick_duration = now - creet.sick_since in
-    let evolution_interval = 1000 in
+    let evolution_interval = 10000 in
     if sick_duration >= creet.last_evolution_check_interval + evolution_interval then begin
       creet.last_evolution_check_interval <- creet.last_evolution_check_interval + evolution_interval;
-      let evolution_chance = 0.5 in
+      let evolution_chance = 0.10 in
       if Random.float 1.0 < evolution_chance then begin
         if Random.float 1.0 < 0.5 then begin
           creet.kind <- Berserk;
@@ -272,7 +272,7 @@ let creet_sick_behavior creet =
 
 let creet_mean_behavior creet =
   let now = int_of_float ((new%js Js.date_now)##getTime) in
-  if now - creet.evolution_since >= 30000 then begin
+  if now - creet.evolution_since >= 60000 then begin
     creet.is_expired <- true;
   end;
   hunt_closest_healthy creet;
@@ -280,7 +280,7 @@ let creet_mean_behavior creet =
 
 let creet_berserk_behavior creet =
   let now = int_of_float ((new%js Js.date_now)##getTime) in
-  if now - creet.evolution_since >= 2000 then begin
+  if now - creet.evolution_since >= 10000 then begin
     creet.size <- creet.size *. 1.1;
     creet.evolution_since <- now;
   end;
@@ -292,7 +292,7 @@ let creet_berserk_behavior creet =
 let creet_healthy_behavior creet =
   check_collision_with_river creet;
   List.iter (fun other ->
-    if other.id <> creet.id && other.kind <> Healthy && not other.is_expired then begin
+    if other.id <> creet.id && other.kind <> Healthy && not other.is_expired && not other.is_being_dragged then begin
       let dx = other.pos_x -. creet.pos_x in
       let dy = other.pos_y -. creet.pos_y in
       let dist_sq = (dx *. dx) +. (dy *. dy) in
@@ -302,7 +302,8 @@ let creet_healthy_behavior creet =
       let threshold = r1 +. r2 in
       
       if dist_sq <= (threshold *. threshold) then begin
-        set_creet_sick creet;
+        if Random.float 1.0 < 0.02 then
+          set_creet_sick creet;
       end;
     end
   ) game_state.creets;
@@ -351,7 +352,7 @@ let spawn_creet () =
   let start_y = Random.float (game_state.max_y -. 20.0) in
   let (final_dx, final_dy) = get_random_direction () in
   let creet = {
-    id = game_state.creet_id_counter + 1;
+    id = game_state.creet_id_counter;
     kind = Healthy;
     pos_x = start_x;
     pos_y = start_y;
@@ -380,7 +381,7 @@ let update_game_state () =
         spawn_creet ();
         game_state.last_spawn_time <- now;
       end;
-      if now - game_state.last_speed_up_time >= 15000 then begin
+      if now - game_state.last_speed_up_time >= 10000 then begin
         game_state.global_speed <- game_state.global_speed *. 1.1;
         game_state.last_speed_up_time <- now;
       end;
@@ -389,7 +390,7 @@ let update_game_state () =
 let init_game_state () =
   Random.self_init ();
   let initial_time = int_of_float ((new%js Js.date_now)##getTime) in
-  game_state.creet_id_counter <- 0;
+  game_state.creet_id_counter <- 1;
   game_state.started_at <- initial_time;
   game_state.last_spawn_time <- initial_time;
   game_state.last_speed_up_time <- initial_time;

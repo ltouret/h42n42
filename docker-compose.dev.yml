@@ -5,8 +5,6 @@ services:
       dockerfile: Dockerfile.dev
     volumes:
       - .:/home/opam/app
-      # This prevents the container's opam folder from being 
-      # overwritten by your host folder if you have one locally
       - /home/opam/app/_build 
     ports:
       - "8080:8080"

@@ -232,5 +232,7 @@ clean:
 	-rm -f ${PROJECT_NAME}.js
 	-rm -rf ${ELIOM_CLIENT_DIR} ${ELIOM_SERVER_DIR}
 
-distclean: clean
+fclean: clean
 	-rm -rf $(TEST_PREFIX) $(DEPSDIR) .depend
+
+re: fclean all

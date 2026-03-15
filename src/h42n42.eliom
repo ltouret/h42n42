@@ -24,8 +24,8 @@ let game_page =
     
     div ~a:[a_id "death-screen"] [
       img 
-        ~src:(make_uri ~service:(Eliom_service.static_dir ()) ["assets"; "you-died.png"])
-        ~alt:"YOU DIED"
+        ~src:(make_uri ~service:(Eliom_service.static_dir ()) ["assets"; "game-over.png"])
+        ~alt:"GAME OVER"
         ();
     ]
   ]
