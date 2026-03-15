@@ -30,7 +30,7 @@ A real-time browser game built with OCaml and the Eliom web framework. Manage a 
 
 2. Build and start the application:
    ```bash
-   docker-compose up --build
+   docker compose up --build
    ```
    This builds the Docker image (OCaml 4.14 + Eliom + js_of_ocaml), copies the source code, compiles the project inside the container, and starts the Ocsigen server.
 
@@ -46,11 +46,12 @@ http://localhost:8080
 
 ```
 src/
-  engine.eliom    — Client-side game engine (creet behavior, spawning, collisions)
-  h42n42.eliom    — Server-side Eliom app (routing, HTML page)
+  engine.eliom            — Client-side game engine (creet behavior, spawning, collisions)
+  h42n42.eliom            — Server-side Eliom app (routing, HTML page)
 static/
-  css/h42n42.css  — Game styling and animations
-  assets/         — Static assets (death screen image)
+  favicon.ico             - Biohazard favicon
+  css/h42n42.css          — Game styling and animations
+  assets/game-over.png    — Static assets (game over screen image)
 ```
 
 ## Development
@@ -58,5 +59,5 @@ static/
 For development with hot-reload (watches `src/` and auto-rebuilds on changes):
 
 ```bash
-docker-compose -f docker-compose.dev.yml up --build
+docker compose -f docker-compose.dev.yml up --build
 ```

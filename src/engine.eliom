@@ -76,7 +76,7 @@ let set_creet_cured creet =
     creet.sick_since <- 0;
     creet.last_evolution_check_interval <- 0;
     creet.evolution_since <- 0;
-    creet.speed <- 2.0;
+    creet.speed <- 1.2;
     game_state.healthy_count <- game_state.healthy_count + 1;
     let div = Dom_html.getElementById ("creet-" ^ string_of_int creet.id) in
     div##.classList##remove (Js.string "sick");
@@ -143,7 +143,7 @@ let add_creet_click_events creet div =
     Lwt_js_events.mousedowns div (fun ev _ ->
       if creet.kind = Healthy || creet.kind = Sick then begin
         Dom.preventDefault ev;
-        creet.size <- 30.0;
+        creet.size <- 40.0;
         creet.is_being_dragged <- true;
         div##.classList##add (Js.string "dragging");
         Lwt.pick [
@@ -164,9 +164,9 @@ let add_creet_click_events creet div =
         creet.is_being_dragged <- false;
         div##.classList##remove (Js.string "dragging");
         if creet.kind = Mean then begin
-          creet.size <- 20.0 *. 0.85;
+          creet.size <- 30.0 *. 0.85;
         end else
-          creet.size <- 20.0;
+          creet.size <- 30.0;
         Lwt.return_unit
       end
       else begin
@@ -284,7 +284,7 @@ let creet_berserk_behavior creet =
     creet.size <- creet.size *. 1.1;
     creet.evolution_since <- now;
   end;
-  if creet.size >= 80.0 then begin
+  if creet.size >= 120.0 then begin
     creet.is_expired <- true;
   end;
   ()
@@ -358,13 +358,13 @@ let spawn_creet () =
     pos_y = start_y;
     dir_x = final_dx;
     dir_y = final_dy;
-    speed = 2.0;
+    speed = 1.2;
     is_expired = false;
     is_being_dragged = false;
     sick_since = 0;
     last_evolution_check_interval = 0;
     evolution_since = 0;
-    size = 20.0;
+    size = 30.0;
   } in
 
   game_state.creets <- creet :: game_state.creets;
