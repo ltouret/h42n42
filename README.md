@@ -2,6 +2,9 @@
 
 A real-time browser game built with OCaml and the Eliom web framework. Manage a colony of **creets** — small living entities that roam, get sick, evolve, and die. Your goal is to keep at least one creet healthy for as long as possible.
 
+## Game Demo
+[🎮 Play H42N42 Live](https://game.ltouret.dev)
+
 ## Game Rules
 
 - **Creets** spawn as healthy (green) and move randomly around the screen.
